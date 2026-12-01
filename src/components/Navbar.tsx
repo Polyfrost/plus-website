@@ -103,6 +103,7 @@ export default function Navbar({ atTop }: { atTop: boolean }) {
                             <NavbarTypeButton atTop={atTop} extended={extended} image="/shoulders.png" name="Shoulders" nav="/type/shoulder" />
                             <NavbarTypeButton atTop={atTop} extended={extended} image="/auras.png" name="Auras" nav="/type/aura" />
                             <NavbarTypeButton atTop={atTop} extended={extended} image="/emotes.png" name="Emotes" nav="/type/emote" />
+                            <NavbarTypeButton atTop={atTop} extended={extended} image="/pets.png" name="Pets" nav="/type/pet" />
                         </div>
                     </div>
                 </div>

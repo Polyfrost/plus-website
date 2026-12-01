@@ -33,7 +33,7 @@ buildNpmPackage {
 
     inherit src;
 
-    npmDepsHash = "sha256-qcwMv6cp6GNOXr2q3QF5KKtjWorybi7MJWo+AmRnuEU=";
+    npmDepsHash = "sha256-M8V4x9kh5yQBLQt48+TiZIelXNomlrZuuXRTE0IMbHw=";
 
     # nodejs-slim ships no npm, so build with the full nodejs. Only the runtime
     # wrapper below uses nodejs-slim, keeping it out of the runtime closure.

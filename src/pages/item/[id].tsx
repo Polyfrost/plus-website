@@ -18,13 +18,14 @@ import { Item } from "@/types/Item";
 import TextInput from "@/components/TextInput";
 import UserIcon from "@/components/icons/User";
 import type { GetServerSideProps } from "next";
-import { effectiveCents, formatUsd, hasDiscount, toCents } from "@/utils/PriceUtils";
+import { formatItemPrice, formatUsd, toCents } from "@/utils/PriceUtils";
 
 const DEFAULT_SKIN = "https://textures.minecraft.net/texture/90b8789136facaa9f87b765140e1c8135e6652f513481bd84e6bd8c44844d7ce";
 
 // Cosmetics hang off the nearest lower slot, so the player goes first.
 const PLAYER_SLOT = 0;
 const COSMETIC_SLOT = 1;
+const PAIR_SLOT = 2;
 
 const SPIN_DEGREES_PER_SECOND = 1.8;
 
@@ -56,6 +57,18 @@ function looped(json: string) {
     return JSON.stringify(file);
 }
 
+// The renderer plays a file's first animation, which for a pet may be a walk or a leftover from another pet.
+function petIdle(json: string) {
+    const file = JSON.parse(json);
+    const name = Object.keys(file.animations ?? {}).findLast((key) => key.endsWith(".idle"));
+    if (name) file.animations = { [name]: file.animations[name] };
+    return JSON.stringify(file);
+}
+
+function zoom(camera: { distance: number }, factor: number) {
+    camera.distance = Math.min(160, Math.max(25, camera.distance * factor));
+}
+
 async function fetchChecked(url: string) {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`Failed to fetch ${url}: ${res.status}`);
@@ -63,12 +76,30 @@ async function fetchChecked(url: string) {
 }
 
 function cameraFor(type: string) {
+    if (type === "pet") return { yaw: 30, pitch: 8, distance: 52, targetY: 12 };
     return {
         yaw: type === "cape" || type === "wings" || type === "backpack" ? 180 : 0,
         pitch: 8,
         distance: type === "wings" ? 105 : 64,
         targetY: type === "hat" ? 28 : 18,
     };
+}
+
+type ShownVariant = Item["variants"][number] & { pairAssetId?: number };
+
+// Mirrors the client's wardrobe: each finish with a left and a right glove also gets a "Both".
+function shownVariants(cosmetic: Item, skinType: "slim" | "wide"): ShownVariant[] {
+    const variants = (cosmetic.variants ?? []).filter((variant) => variant.model === skinType || !variant.model);
+    if (cosmetic.type !== "glove") return variants;
+
+    const both = variants.flatMap((left) => {
+        if (!/^left\b/i.test(left.name ?? "")) return [];
+        const finish = left.name.slice("left".length);
+        const right = variants.find((variant) => variant.name?.toLowerCase() === `right${finish}`.toLowerCase());
+        // Negative so it cannot collide with a real variant.
+        return right ? [{ ...left, id: -left.id, name: `Both${finish}`, pairAssetId: right.assetId }] : [];
+    });
+    return [...variants, ...both];
 }
 
 type IdProps = {
@@ -101,7 +132,7 @@ export default function Id({ cosmetic, similarCosmetics }: IdProps) {
     const cameraRef = useRef(cameraFor(cosmetic.type));
 
     const price = cosmetic.price;
-    const onSale = hasDiscount(cosmetic.discount);
+    const onSale = !!cosmetic.sale;
     // A cosmetic with no price set cannot be bought.
     const unavailable = price === null || price === undefined;
 
@@ -114,8 +145,10 @@ export default function Id({ cosmetic, similarCosmetics }: IdProps) {
     const [webGLSupported, setWebGLSupported] = useState<boolean | null>(null);
     const [renderer, setRenderer] = useState<Renderer | null>(null);
 
-    const variant = cosmetic.variants?.filter((variant) => variant.model === skinType || !variant.model).find((variant) => variant.id === selectedVariant);
+    const variants = shownVariants(cosmetic, skinType);
+    const variant = variants.find((variant) => variant.id === selectedVariant);
     const assetId = variant?.assetId ?? cosmetic.assetId;
+    const pairAssetId = variant?.pairAssetId;
 
     useEffect(() => {
         try {
@@ -127,7 +160,7 @@ export default function Id({ cosmetic, similarCosmetics }: IdProps) {
     }, []);
 
     useEffect(() => {
-        setSelectedVariant(cosmetic.variants?.filter((variant) => variant.model === skinType || !variant.model)[0]?.id ?? 0);
+        setSelectedVariant(shownVariants(cosmetic, skinType)[0]?.id ?? 0);
     }, [cosmetic, skinType]);
 
     useEffect(() => {
@@ -210,8 +243,7 @@ export default function Id({ cosmetic, similarCosmetics }: IdProps) {
         };
         const onWheel = (e: WheelEvent) => {
             e.preventDefault();
-            const camera = cameraRef.current;
-            camera.distance = Math.min(160, Math.max(25, camera.distance * Math.exp(e.deltaY * 0.001)));
+            zoom(cameraRef.current, Math.exp(e.deltaY * 0.001));
         };
 
         canvas.addEventListener("pointerenter", onPointerEnter);
@@ -243,9 +275,11 @@ export default function Id({ cosmetic, similarCosmetics }: IdProps) {
     useEffect(() => {
         if (!renderer) return;
         renderer.loadPlayer(PLAYER_SLOT, skinType === "slim");
+        // A pet stands where the player does, so it would be hidden inside the legs.
+        renderer.setVisible(PLAYER_SLOT, cosmetic.type !== "pet");
         renderer.loadAnimation(PLAYER_SLOT, IDLE_ANIMATION);
         renderer.play(PLAYER_SLOT, performance.now() / 1000);
-    }, [renderer, skinType]);
+    }, [renderer, skinType, cosmetic.type]);
 
     useEffect(() => {
         if (!renderer) return;
@@ -274,7 +308,7 @@ export default function Id({ cosmetic, similarCosmetics }: IdProps) {
         let cancelled = false;
         const isEmote = cosmetic.type === "emote";
 
-        async function loadCosmetic(renderer: Renderer) {
+        async function loadCosmetic(renderer: Renderer, assetId: number, slot: number) {
             const res = await fetchChecked(`${process.env.NEXT_PUBLIC_BACKEND_URL}/asset/${assetId}`);
             const bytes = new Uint8Array(await res.arrayBuffer());
 
@@ -300,30 +334,32 @@ export default function Id({ cosmetic, similarCosmetics }: IdProps) {
             if (cancelled) return;
 
             if (!geometry) {
-                renderer.loadCape(COSMETIC_SLOT, image, sheetImage, sheet);
+                renderer.loadCape(slot, image, sheetImage, sheet);
                 return;
             }
 
             // Either hand slot works for a glove: the renderer picks the arm from the geometry's side.
             const bodySlot = cosmetic.type === "glove" ? "left_hand" : cosmetic.type;
-            renderer.loadCosmetic(COSMETIC_SLOT, decodeText(geometry), bodySlot, image);
+            renderer.loadCosmetic(slot, decodeText(geometry), bodySlot, image);
             if (animation) {
-                renderer.loadAnimation(COSMETIC_SLOT, decodeText(animation));
-                renderer.play(COSMETIC_SLOT, performance.now() / 1000);
+                renderer.loadAnimation(slot, cosmetic.type === "pet" ? petIdle(decodeText(animation)) : decodeText(animation));
+                renderer.play(slot, performance.now() / 1000);
             }
         }
 
-        loadCosmetic(renderer).catch(console.error);
+        loadCosmetic(renderer, assetId, COSMETIC_SLOT).catch(console.error);
+        if (pairAssetId !== undefined) loadCosmetic(renderer, pairAssetId, PAIR_SLOT).catch(console.error);
 
         return () => {
             cancelled = true;
             renderer.clear(COSMETIC_SLOT);
+            renderer.clear(PAIR_SLOT);
             if (isEmote) {
                 renderer.loadAnimation(PLAYER_SLOT, IDLE_ANIMATION);
                 renderer.play(PLAYER_SLOT, performance.now() / 1000);
             }
         };
-    }, [renderer, assetId, cosmetic.type, skinType]);
+    }, [renderer, assetId, pairAssetId, cosmetic.type, skinType]);
 
     return (
         <>
@@ -343,7 +379,7 @@ export default function Id({ cosmetic, similarCosmetics }: IdProps) {
                     <div className="flex min-[1130px]:flex-row flex-col gap-7 w-full pb-5">
                         <div className="flex flex-col gap-2 min-[1130px]:w-4/7 w-full">
                             <div className="relative bg-primary/35 light:bg-primary-light/35 h-120 rounded-xl border border-white/10 light:border-white/15 shadow-[0px_6px_15px_0px_rgba(0,0,0,0.15)] light:shadow-[0px_6px_15px_0px_rgba(0,0,0,0.10)] overflow-hidden">
-                                {webGLSupported && (
+                                {webGLSupported && cosmetic.type !== "pet" && (
                                     <div className="absolute bottom-4 left-4">
                                         <TextInput
                                             icon={<UserIcon className="w-4.5 h-4.5 text-white/50 light:text-black/50" />}
@@ -352,6 +388,12 @@ export default function Id({ cosmetic, similarCosmetics }: IdProps) {
                                             value={username}
                                             onChange={(value) => setUsername(value)}
                                         />
+                                    </div>
+                                )}
+                                {webGLSupported && (
+                                    <div className="absolute bottom-4 right-4 flex flex-row gap-2">
+                                        <Button label="−" ariaLabel="Zoom out" color="primary" className="w-fit" onClick={() => zoom(cameraRef.current, 1.2)} />
+                                        <Button label="+" ariaLabel="Zoom in" color="primary" className="w-fit" onClick={() => zoom(cameraRef.current, 1 / 1.2)} />
                                     </div>
                                 )}
                                 {!webGLSupported ? (
@@ -364,34 +406,30 @@ export default function Id({ cosmetic, similarCosmetics }: IdProps) {
                                     <canvas ref={canvasRef} className="block w-full h-full touch-none hover:cursor-pointer active:cursor-move" />
                                 )}
                             </div>
-                            {cosmetic.variants && cosmetic.variants.length > 1 && (
+                            {variants.length > 1 && (
                                 <>
                                     <h1 className="text-lg">Variants</h1>
                                     <div className="flex flex-row flex-wrap gap-2">
-                                        {cosmetic.variants
-                                            .filter((variant) => variant.model === skinType || !variant.model)
-                                            .map((variant, index) => (
-                                                <button
-                                                    className={`${selectedVariant === variant.id ? "bg-blue border-blue-400/30" : "bg-primary/50 light:bg-primary-light/50 border-white/10 light:border-white/15"} border duration-300 relative p-2 rounded-md shadow-[0px_6px_15px_0px_rgba(0,0,0,0.15)] light:shadow-[0px_6px_15px_0px_rgba(0,0,0,0.10)] select-none`}
-                                                    onClick={() => setSelectedVariant(variant.id)}
-                                                    key={variant.id}
-                                                >
-                                                    <div className="flex flex-col gap-1 justify-center items-center">
-                                                        <div className="h-14.5 w-fit bg-primary/50 light:bg-primary-light/50 rounded-lg shrink-0">
-                                                            <img
-                                                                className="rounded-[5px] h-14.5 w-14.5 border border-white/10 light:border-white/15 object-cover"
-                                                                src={`${process.env.NEXT_PUBLIC_BACKEND_URL}/asset/${variant.coverAssetId}`}
-                                                                alt={`Cover image for ${cosmetic.name} variant ${variant.name || "Default"}`}
-                                                            />
-                                                        </div>
-                                                        <p
-                                                            className={`${selectedVariant === variant.id ? "text-white" : "text-white light:text-black"} text-sm leading-6 whitespace-nowrap duration-300`}
-                                                        >
-                                                            {variant.name || "Default"}
-                                                        </p>
+                                        {variants.map((variant) => (
+                                            <button
+                                                className={`${selectedVariant === variant.id ? "bg-blue border-blue-400/30" : "bg-primary/50 light:bg-primary-light/50 border-white/10 light:border-white/15"} border duration-300 relative p-2 rounded-md shadow-[0px_6px_15px_0px_rgba(0,0,0,0.15)] light:shadow-[0px_6px_15px_0px_rgba(0,0,0,0.10)] select-none`}
+                                                onClick={() => setSelectedVariant(variant.id)}
+                                                key={variant.id}
+                                            >
+                                                <div className="flex flex-col gap-1 justify-center items-center">
+                                                    <div className="h-14.5 w-fit bg-primary/50 light:bg-primary-light/50 rounded-lg shrink-0">
+                                                        <img
+                                                            className="rounded-[5px] h-14.5 w-14.5 border border-white/10 light:border-white/15 object-cover"
+                                                            src={`${process.env.NEXT_PUBLIC_BACKEND_URL}/asset/${variant.coverAssetId}`}
+                                                            alt={`Cover image for ${cosmetic.name} variant ${variant.name || "Default"}`}
+                                                        />
                                                     </div>
-                                                </button>
-                                            ))}
+                                                    <p className={`${selectedVariant === variant.id ? "text-white" : "text-white light:text-black"} text-sm leading-6 whitespace-nowrap duration-300`}>
+                                                        {variant.name || "Default"}
+                                                    </p>
+                                                </div>
+                                            </button>
+                                        ))}
                                     </div>
                                 </>
                             )}
@@ -406,7 +444,7 @@ export default function Id({ cosmetic, similarCosmetics }: IdProps) {
                             <p className="text-sm text-white/75 light:text-black/75 leading-6">{cosmetic.description}</p>
                             <div className="flex flex-row gap-2 items-end">
                                 {onSale && !unavailable && <p className="text-red text-md leading-6 line-through">{formatUsd(toCents(price))}</p>}
-                                <p className={`${onSale ? "text-green" : ""} text-[32px] leading-10`}>{unavailable ? "Unavailable" : formatUsd(effectiveCents(price, cosmetic.discount))}</p>
+                                <p className={`${onSale ? "text-green" : ""} text-[32px] leading-10`}>{unavailable ? "Unavailable" : formatItemPrice(price, cosmetic.sale)}</p>
                             </div>
                             <div className="flex flex-row gap-4 items-center">
                                 <Button
@@ -447,7 +485,7 @@ export default function Id({ cosmetic, similarCosmetics }: IdProps) {
                                 coverId={cosmetic.coverAssetId}
                                 previewUrl={cosmetic.previewUrl}
                                 price={cosmetic.price}
-                                discount={cosmetic.discount}
+                                sale={cosmetic.sale}
                                 newItem={isNewItem(cosmetic.createdAt)}
                             />
                         ))}

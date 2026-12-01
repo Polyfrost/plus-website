@@ -3,7 +3,8 @@ import { useState } from "react";
 import CartIcon from "./icons/Cart";
 import { useCart } from "@/context/CartContext";
 import CheckIcon from "./icons/Check";
-import { effectiveCents, formatUsd, hasDiscount, toCents } from "@/utils/PriceUtils";
+import type { Sale } from "@/types/Item";
+import { formatItemPrice, formatUsd, toCents } from "@/utils/PriceUtils";
 
 export default function ItemCard({
     name,
@@ -12,7 +13,7 @@ export default function ItemCard({
     coverId,
     previewUrl,
     price,
-    discount,
+    sale,
     width,
 }: {
     name: string;
@@ -21,7 +22,7 @@ export default function ItemCard({
     coverId: number;
     previewUrl?: string;
     price: number | null;
-    discount?: number | null;
+    sale?: Sale | null;
     width?: string;
 }) {
     const router = useRouter();
@@ -30,7 +31,7 @@ export default function ItemCard({
     // Previews are transparent, so the cover hides only once the preview can replace it.
     const [previewReady, setPreviewReady] = useState(false);
 
-    const onSale = hasDiscount(discount);
+    const onSale = !!sale;
     // A cosmetic with no price set cannot be bought.
     const unavailable = price === null || price === undefined;
 
@@ -49,35 +50,28 @@ export default function ItemCard({
                         <p className="text-white text-center text-sm font-medium leading-4.5">NEW</p>
                     </div>
                 )}
-                {onSale && (
+                {onSale && sale.percent > 0 && (
                     <div className="absolute top-0 left-1/2 bg-green rounded-b-xl w-20 h-5 -translate-x-1/2">
-                        <p className="text-white text-center text-sm font-medium leading-4.5">{discount}% OFF</p>
+                        <p className="text-white text-center text-sm font-medium leading-4.5">{sale.percent}% OFF</p>
                     </div>
                 )}
                 <div className="flex flex-col gap-1.5 px-4 pt-4 pb-2.5">
-                    <div className="relative h-40 w-full bg-primary/50 light:bg-primary-light/50 rounded-lg">
-                        <img
-                            className={`rounded-[5px] h-40 w-full border border-white/10 light:border-white/15 object-cover ${previewReady ? "invisible" : ""}`}
-                            src={`${process.env.NEXT_PUBLIC_BACKEND_URL}/asset/${coverId}`}
-                            alt={`Cover image for ${name}`}
-                        />
-                        {/* Mounted only on hover so the animation starts from its first frame and idle cards fetch nothing. */}
-                        {hovered && previewUrl && (
+                    <div className="w-full bg-primary/50 light:bg-primary-light/50 rounded-lg border border-white/10 light:border-white/15 overflow-hidden">
+                        <div className="relative w-full aspect-[144/158]">
                             <img
-                                className="absolute inset-0 rounded-[5px] h-40 w-full border border-white/10 light:border-white/15 object-cover"
-                                src={previewUrl}
-                                onLoad={() => setPreviewReady(true)}
-                                alt=""
+                                className={`absolute inset-0 w-full h-full object-cover ${previewReady ? "invisible" : ""}`}
+                                src={`${process.env.NEXT_PUBLIC_BACKEND_URL}/asset/${coverId}`}
+                                alt={`Cover image for ${name}`}
                             />
-                        )}
+                            {/* Mounted only on hover so the animation starts from its first frame and idle cards fetch nothing. */}
+                            {hovered && previewUrl && <img className="absolute inset-0 w-full h-full object-cover" src={previewUrl} onLoad={() => setPreviewReady(true)} alt="" />}
+                        </div>
                     </div>
                     <div className="flex flex-col text-start">
                         <h1 className="text-sm leading-6 truncate">{name}</h1>
                         <div className="flex flex-row gap-1">
                             {onSale && !unavailable && <p className="text-red text-[10px] font-medium line-through leading-5 self-end">{formatUsd(toCents(price))}</p>}
-                            <p className={`${onSale ? "text-green" : "text-white light:text-black"} text-sm leading-6 font-medium`}>
-                                {unavailable ? "Unavailable" : formatUsd(effectiveCents(price, discount))}
-                            </p>
+                            <p className={`${onSale ? "text-green" : "text-white light:text-black"} text-sm leading-6 font-medium`}>{unavailable ? "Unavailable" : formatItemPrice(price, sale)}</p>
                         </div>
                     </div>
                 </div>

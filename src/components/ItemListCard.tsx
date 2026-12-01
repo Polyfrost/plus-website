@@ -1,25 +1,12 @@
 import { useCart } from "@/context/CartContext";
 import TrashIcon from "./icons/Trash";
-import { effectiveCents, formatUsd, hasDiscount, toCents } from "@/utils/PriceUtils";
+import type { Sale } from "@/types/Item";
+import { formatItemPrice, formatUsd, toCents } from "@/utils/PriceUtils";
 
-export default function ItemListCard({
-    name,
-    description,
-    id,
-    coverId,
-    price,
-    discount,
-}: {
-    name: string;
-    description: string;
-    id: number;
-    coverId: number;
-    price: number | null;
-    discount?: number | null;
-}) {
+export default function ItemListCard({ name, description, id, coverId, price, sale }: { name: string; description: string; id: number; coverId: number; price: number | null; sale?: Sale | null }) {
     const cart = useCart();
 
-    const onSale = hasDiscount(discount);
+    const onSale = !!sale;
     // A cosmetic with no price set cannot be bought.
     const unavailable = price === null || price === undefined;
 
@@ -43,10 +30,10 @@ export default function ItemListCard({
                         <div className="flex flex-row gap-1 self-end">
                             {onSale && !unavailable && <p className="text-red text-[10px] font-medium line-through leading-5 text-end">{formatUsd(toCents(price))}</p>}
                             <p className={`${onSale ? "text-green" : "text-white light:text-black"} text-sm leading-4.5 font-medium text-end`}>
-                                {unavailable ? "Unavailable" : formatUsd(effectiveCents(price, discount))}
+                                {unavailable ? "Unavailable" : formatItemPrice(price, sale)}
                             </p>
                         </div>
-                        {onSale && <p className="text-green text-xs font-medium leading-4.5 text-end">SAVE {discount}%</p>}
+                        {onSale && sale.percent > 0 && <p className="text-green text-xs font-medium leading-4.5 text-end">SAVE {sale.percent}%</p>}
                         <button onClick={() => cart?.remove(id)} className="flex">
                             <TrashIcon className="h-4.5 w-4.5 absolute bottom-3 right-4 text-red/50" />
                         </button>
