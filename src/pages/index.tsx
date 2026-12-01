@@ -47,7 +47,7 @@ export default function Home({ collections, editorsPick, newest }: HomeProps) {
                                 coverId={cosmetic.coverAssetId}
                                 previewUrl={cosmetic.previewUrl}
                                 price={cosmetic.price}
-                                discount={cosmetic.discount}
+                                sale={cosmetic.sale}
                                 newItem={isNewItem(cosmetic.createdAt)}
                             />
                         ))}
@@ -76,7 +76,7 @@ export default function Home({ collections, editorsPick, newest }: HomeProps) {
                                 coverId={cosmetic.coverAssetId}
                                 previewUrl={cosmetic.previewUrl}
                                 price={cosmetic.price}
-                                discount={cosmetic.discount}
+                                sale={cosmetic.sale}
                                 newItem={isNewItem(cosmetic.createdAt)}
                             />
                         ))}

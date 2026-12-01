@@ -35,7 +35,7 @@ export default function Search({ tags, initialItems, initialPages, initialTotal 
     const tagParam = (router.query.tag as string) || "";
     const isColor = (name: string) => tags.find((t) => t.name === name)?.tagType === "color";
 
-    const validTypes = ["cape", "wings", "glove", "hat", "boots", "backpack", "shoulder", "aura", "emote"];
+    const validTypes = ["cape", "wings", "glove", "hat", "boots", "backpack", "shoulder", "aura", "emote", "pet"];
 
     const [items, setItems] = useState<Item[]>(initialItems);
     const [pages, setPages] = useState<number>(initialPages);
@@ -174,7 +174,7 @@ export default function Search({ tags, initialItems, initialPages, initialTotal 
                                         coverId={cosmetic.coverAssetId}
                                         previewUrl={cosmetic.previewUrl}
                                         price={cosmetic.price}
-                                        discount={cosmetic.discount}
+                                        sale={cosmetic.sale}
                                         newItem={isNewItem(cosmetic.createdAt)}
                                         width="w-full min-[430px]:min-w-45"
                                     />

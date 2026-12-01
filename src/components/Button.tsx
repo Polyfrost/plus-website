@@ -1,6 +1,7 @@
 export default function Button({
     icon,
     label,
+    ariaLabel,
     color,
     className,
     disabled,
@@ -9,6 +10,7 @@ export default function Button({
 }: {
     icon?: React.ReactNode;
     label?: string;
+    ariaLabel?: string;
     color: "primary" | "blue" | "red";
     className: string;
     disabled?: boolean;
@@ -30,6 +32,7 @@ export default function Button({
         <button
             onClick={onClick}
             disabled={disabled}
+            aria-label={ariaLabel}
             className={`${buttonColor()} ${className} disabled:opacity-50 disabled:cursor-not-allowed border relative rounded-lg shadow-[0px_6px_15px_0px_rgba(0,0,0,0.15)] light:shadow-[0px_6px_15px_0px_rgba(0,0,0,0.10)] select-none`}
             style={{ paddingRight: addedWidth, paddingLeft: addedWidth }}
         >

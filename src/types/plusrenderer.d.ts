@@ -7,6 +7,7 @@ declare module "@plusrenderer/renderer" {
         loadAnimation(slot: number, json: string): void;
         bundleParts(paths: string[]): [geometry: number, animation: number, texture: number, sheet: number];
         play(slot: number, at: number): void;
+        setVisible(slot: number, visible: boolean): void;
         clear(slot: number): void;
         setTexture(slot: number, image: TexImageSource): void;
         draw(camera: { yaw: number; pitch: number; distance: number; targetY: number }, seconds: number): void;

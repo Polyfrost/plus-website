@@ -36,7 +36,7 @@ export default function Items({ tags, initialItems, initialPages, initialTotal }
     const arg2 = router.query.items as string;
 
     const validArg1s = ["type", "category", "collection"];
-    const validTypes = ["cape", "wings", "glove", "hat", "boots", "backpack", "shoulder", "aura", "emote"];
+    const validTypes = ["cape", "wings", "glove", "hat", "boots", "backpack", "shoulder", "aura", "emote", "pet"];
 
     const [items, setItems] = useState<Item[]>(initialItems);
     const [pages, setPages] = useState<number>(initialPages);
@@ -206,7 +206,7 @@ export default function Items({ tags, initialItems, initialPages, initialTotal }
                                         coverId={cosmetic.coverAssetId}
                                         previewUrl={cosmetic.previewUrl}
                                         price={cosmetic.price}
-                                        discount={cosmetic.discount}
+                                        sale={cosmetic.sale}
                                         newItem={isNewItem(cosmetic.createdAt)}
                                         width="w-full min-[430px]:min-w-45"
                                     />

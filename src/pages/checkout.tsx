@@ -44,7 +44,7 @@ export default function Checkout({ editorsPick }: CheckoutProps) {
 
     // Rounded per line, then summed, so these match what the backend charges.
     const subtotalCents = (items ?? []).reduce((total, item) => total + toCents(item.price ?? 0), 0);
-    const totalCents = (items ?? []).reduce((total, item) => total + effectiveCents(item.price ?? 0, item.discount), 0);
+    const totalCents = (items ?? []).reduce((total, item) => total + effectiveCents(item.price ?? 0, item.sale), 0);
     const discountCents = subtotalCents - totalCents;
 
     useEffect(() => {
@@ -133,7 +133,7 @@ export default function Checkout({ editorsPick }: CheckoutProps) {
                     <div className="flex min-[900px]:flex-row flex-col gap-8 w-full">
                         <div className="flex flex-col gap-3 min-[900px]:w-2/3 w-full pb-5">
                             {items?.map((item) => (
-                                <ItemListCard key={item.id} name={item.name} description={item.description} id={item.id} coverId={item.coverAssetId} price={item.price} discount={item.discount} />
+                                <ItemListCard key={item.id} name={item.name} description={item.description} id={item.id} coverId={item.coverAssetId} price={item.price} sale={item.sale} />
                             ))}
                             {loading && <p className="text-center">Loading your cart...</p>}
                             {items?.length === 0 && <p className="text-center">No Items {`:(`}</p>}
@@ -223,7 +223,7 @@ export default function Checkout({ editorsPick }: CheckoutProps) {
                                 coverId={cosmetic.coverAssetId}
                                 previewUrl={cosmetic.previewUrl}
                                 price={cosmetic.price}
-                                discount={cosmetic.discount}
+                                sale={cosmetic.sale}
                                 newItem={isNewItem(cosmetic.createdAt)}
                             />
                         ))}
