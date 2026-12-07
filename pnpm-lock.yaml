@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@plusrenderer/renderer':
-        specifier: https://github.com/Polyfrost/plusrenderer/releases/download/v1.3.1/plusrenderer-renderer-1.3.1.tgz
-        version: https://github.com/Polyfrost/plusrenderer/releases/download/v1.3.1/plusrenderer-renderer-1.3.1.tgz
+        specifier: https://github.com/Polyfrost/plusrenderer/releases/download/v1.3.2/plusrenderer-renderer-1.3.2.tgz
+        version: https://github.com/Polyfrost/plusrenderer/releases/download/v1.3.2/plusrenderer-renderer-1.3.2.tgz
       fflate:
         specifier: ^0.8.3
         version: 0.8.3
@@ -463,8 +463,8 @@ packages:
     resolution: {integrity: sha512-SEeaJLb3qBNF/OaXnaR1NmmBbFYk1zC0ZH/52fATcRPLFg/p791YrcyFFy44Bo9sLaGuSuLp5Q6axbb/O+v/RA==}
     engines: {node: ^14.18.0 || >=16.0.0}
 
-  '@plusrenderer/renderer@https://github.com/Polyfrost/plusrenderer/releases/download/v1.3.1/plusrenderer-renderer-1.3.1.tgz':
-    resolution: {integrity: sha512-qGZS4XsytU7bny6bB3pIS6g2cRD68qG4netIEo7Un8uANvIE9i5/q/75MzHpimD9OouPSx+LcRVIVIgJdMhskQ==, tarball: https://github.com/Polyfrost/plusrenderer/releases/download/v1.3.1/plusrenderer-renderer-1.3.1.tgz}
+  '@plusrenderer/renderer@https://github.com/Polyfrost/plusrenderer/releases/download/v1.3.2/plusrenderer-renderer-1.3.2.tgz':
+    resolution: {integrity: sha512-4OFqQssJNFGoi4OwafgVwad38KzPhyJGe35IxwIFNOLNJ1rc/MNV0M+v+SysjLhC2MbazqUIX9yTo+r3tFvjpg==, tarball: https://github.com/Polyfrost/plusrenderer/releases/download/v1.3.2/plusrenderer-renderer-1.3.2.tgz}
     version: 1.3.1
 
   '@rtsao/scc@1.1.0':
@@ -2432,7 +2432,7 @@ snapshots:
 
   '@pkgr/core@0.3.6': {}
 
-  '@plusrenderer/renderer@https://github.com/Polyfrost/plusrenderer/releases/download/v1.3.1/plusrenderer-renderer-1.3.1.tgz': {}
+  '@plusrenderer/renderer@https://github.com/Polyfrost/plusrenderer/releases/download/v1.3.2/plusrenderer-renderer-1.3.2.tgz': {}
 
   '@rtsao/scc@1.1.0': {}
 
