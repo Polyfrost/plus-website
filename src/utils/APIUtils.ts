@@ -159,7 +159,7 @@ export async function createCheckout(uuid: string, products: string[], promoCode
 }
 
 export async function usernameToUUID(username: string): Promise<string | null> {
-    const { res, json } = await polyFetch(`https://mowojang.matdoes.dev/${encodeURIComponent(username)}`);
+    const { res, json } = await polyFetch(`https://mowojang.racon.rip${encodeURIComponent(username)}`);
     if (res?.ok && json?.id) {
         return (json.id as string).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
     } else {
@@ -168,7 +168,7 @@ export async function usernameToUUID(username: string): Promise<string | null> {
 }
 
 export async function UUIDToSkinURL(uuid: string): Promise<{ skin: string; type: "slim" | "wide" }> {
-    const mojangReq = await polyFetch(`https://mowojang.matdoes.dev/session/minecraft/profile/${uuid}`);
+    const mojangReq = await polyFetch(`https://mowojang.racon.rip/session/minecraft/profile/${uuid}`);
 
     if (mojangReq.res?.ok && mojangReq.json) {
         const mojangProperties = mojangReq.json.properties as { name: string; value: string }[];
