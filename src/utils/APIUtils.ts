@@ -159,7 +159,7 @@ export async function createCheckout(uuid: string, products: string[], promoCode
 }
 
 export async function usernameToUUID(username: string): Promise<string | null> {
-    const { res, json } = await polyFetch(`https://mowojang.racon.rip${encodeURIComponent(username)}`);
+    const { res, json } = await polyFetch(`https://mowojang.racon.rip/${encodeURIComponent(username)}`);
     if (res?.ok && json?.id) {
         return (json.id as string).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
     } else {
